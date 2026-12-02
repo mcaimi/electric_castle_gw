@@ -1,0 +1,72 @@
+[project]
+name = "electric-castle-gw"
+version = "0.1.0"
+description = "AI gateway: unified Responses API, pluggable OpenAI-compatible backends, per-key model ACLs, MCP support"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "httpx>=0.27",
+    "sqlalchemy[asyncio]>=2.0",
+    "aiosqlite>=0.20",
+    "asyncpg>=0.29",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "cryptography>=42",
+    "tiktoken>=0.7",
+    "mcp>=1.9",
+    "typer>=0.29.3",
+    "structlog>=26.1.0",
+    "alembic>=1.20.1",
+]
+
+[project.scripts]
+electric-castle-gw = "electric_castle_gw.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.23",
+    "respx>=0.21",
+    "asgi-lifespan>=2.1",
+    "openai>=3.62.2",
+    "openapi-spec-validator>=0.8",
+    "ruff>=0.17.6",
+    "mypy>=2.4.1",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "UP", "B", "SIM", "ASYNC", "RUF", "PT"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Body", "fastapi.Query"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/electric_castle_gw/db/migrations/versions/*" = ["E501"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+mypy_path = "src"
+files = ["src"]
+
+[[tool.mypy.overrides]]
+module = ["asgi_lifespan.*", "tiktoken.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra"
+filterwarnings = ["error::DeprecationWarning:electric_castle_gw.*"]
