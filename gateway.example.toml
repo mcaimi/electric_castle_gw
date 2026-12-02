@@ -1,0 +1,38 @@
+# Electric Castle AI gateway configuration.
+# Copy to gateway.toml (or pass --config / set ECG_CONFIG_FILE). Any key can be overridden with an
+# ECG_-prefixed environment variable, "__" separating sections: ECG_PUBLIC__PORT=9000.
+
+data_dir = "~/.local/share/electric_castle_gw"   # database and generated secrets
+
+[public]                  # inference listener: /v1/responses, /v1/models, /mcp
+host = "0.0.0.0"
+port = 8000
+openapi_enabled = true    # /docs, /redoc, /openapi.json for the public API
+
+[admin]                   # admin listener: /admin/*
+enabled = true
+host = "127.0.0.1"        # keep on loopback or a management network
+port = 8001
+openapi_enabled = true
+api_key = ""              # required when enabled: a long random string
+
+[logging]
+level = "info"            # debug | info | warning | error
+format = "json"           # json | console
+
+[database]
+url = ""                  # default: SQLite file in data_dir; e.g. postgresql+asyncpg://user:pass@db/gateway
+auto_migrate = true       # apply migrations at startup
+
+[security]
+encryption_key = ""       # Fernet key for upstream secrets; generated into data_dir/secret.key when empty
+
+[auth]
+cache_ttl_s = 30          # how long a verified API key is cached
+
+[upstream]
+timeout_s = 120           # default upstream request timeout (backends can override)
+
+[mcp]
+max_tool_iterations = 8   # model/tool rounds per request with server-side MCP tools
+tool_cache_ttl_s = 60     # how long MCP tool listings are cached
