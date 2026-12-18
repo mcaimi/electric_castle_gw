@@ -29,6 +29,17 @@ class Usage:
         self.cached_tokens += other.cached_tokens
         self.estimated = self.estimated or other.estimated
 
+    def cost(
+        self, input_price_per_mtok: float | None, output_price_per_mtok: float | None
+    ) -> float | None:
+        """USD for these tokens; None when neither price is set (unpriced, not free)."""
+        if input_price_per_mtok is None and output_price_per_mtok is None:
+            return None
+        return (
+            self.input_tokens * (input_price_per_mtok or 0)
+            + self.output_tokens * (output_price_per_mtok or 0)
+        ) / 1_000_000
+
     def to_responses(self) -> dict[str, Any]:
         return {
             "input_tokens": self.input_tokens,
@@ -56,6 +67,7 @@ class UsageRecorder:
         upstream_calls: int,
         latency_ms: int,
         status: str,
+        cost: float | None = None,
     ) -> None:
         self._ledger.add(api_key_id, usage.total)
         try:
@@ -73,6 +85,7 @@ class UsageRecorder:
                         tool_calls=tool_calls,
                         upstream_calls=upstream_calls,
                         latency_ms=latency_ms,
+                        cost=cost,
                         status=status,
                     )
                 )

@@ -275,6 +275,12 @@ class UsageRow(BaseModel):
     tool_calls: int | None
     avg_latency_ms: float
     total_tokens: int
+    cost: float = Field(
+        description="USD, at the model prices in effect when each request was served."
+    )
+    unpriced_tokens: int = Field(
+        description="Tokens of requests whose model had no price (not included in `cost`)."
+    )
 
 
 class UsageReport(BaseModel):

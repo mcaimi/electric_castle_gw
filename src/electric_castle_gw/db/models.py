@@ -133,5 +133,7 @@ class UsageRecord(Base):
     tool_calls: Mapped[int] = mapped_column(Integer, default=0)
     upstream_calls: Mapped[int] = mapped_column(Integer, default=1)
     latency_ms: Mapped[int] = mapped_column(Integer, default=0)
+    # USD at the model's prices when the request was served; None when the model had no price.
+    cost: Mapped[float | None] = mapped_column(Float, nullable=True)
     status: Mapped[str] = mapped_column(String(32), default="completed")
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, index=True)

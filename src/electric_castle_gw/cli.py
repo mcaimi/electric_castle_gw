@@ -810,7 +810,15 @@ def usage(
         "key_model": ("api_key_id", "model_name"),
         "day": ("day",),
     }[group_by]
-    header = (*(c.upper() for c in group_cols), "REQUESTS", "INPUT", "OUTPUT", "TOTAL", "AVG MS")
+    header = (
+        *(c.upper() for c in group_cols),
+        "REQUESTS",
+        "INPUT",
+        "OUTPUT",
+        "TOTAL",
+        "COST $",
+        "AVG MS",
+    )
     _table(
         [
             (
@@ -819,6 +827,7 @@ def usage(
                 str(r.input_tokens or 0),
                 str(r.output_tokens or 0),
                 str(r.total_tokens),
+                f"{r.cost:.4f}",
                 f"{r.avg_latency_ms:.0f}",
             )
             for r in report.data

@@ -283,9 +283,10 @@ class ResponseRun:
         yield self._event(f"response.{final_status}", response=self.response_object())
 
     async def _record(self, started: float) -> None:
+        model = self.route.model
         await self.recorder.record(
             api_key_id=self.principal.key_id,
-            model_id=self.route.model.id,
+            model_id=model.id,
             model_name=self.req.model,
             response_id=self.id,
             usage=self.usage,
@@ -293,6 +294,7 @@ class ResponseRun:
             upstream_calls=self._upstream_calls,
             latency_ms=int((time.monotonic() - started) * 1000),
             status=self.status,
+            cost=self.usage.cost(model.input_price_per_mtok, model.output_price_per_mtok),
         )
 
     # ------------------------------------------------------- upstream turn

@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from electric_castle_gw.db.models import UsageRecord as U
@@ -42,6 +42,10 @@ async def report(
         func.sum(U.cached_tokens).label("cached_tokens"),
         func.sum(U.tool_calls).label("tool_calls"),
         func.avg(U.latency_ms).label("avg_latency_ms"),
+        func.sum(U.cost).label("cost"),
+        func.sum(case((U.cost.is_(None), U.input_tokens + U.output_tokens), else_=0)).label(
+            "unpriced_tokens"
+        ),
     ).group_by(*cols)
     if api_key_id is not None:
         stmt = stmt.where(U.api_key_id == api_key_id)
@@ -56,6 +60,8 @@ async def report(
         d = dict(r)
         d["total_tokens"] = (d["input_tokens"] or 0) + (d["output_tokens"] or 0)
         d["avg_latency_ms"] = round(float(d["avg_latency_ms"] or 0), 1)
+        d["cost"] = round(float(d["cost"] or 0), 6)
+        d["unpriced_tokens"] = int(d["unpriced_tokens"] or 0)
         if "day" in d:
             d["day"] = str(d["day"])
         rows.append(UsageRow(**d))
