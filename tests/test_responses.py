@@ -53,8 +53,42 @@ async def test_text_response_and_usage(admin, client, setup, upstream):
             "tool_calls": 0,
             "avg_latency_ms": usage[0]["avg_latency_ms"],
             "total_tokens": 15,
+            "cost": 0.0,
+            "unpriced_tokens": 15,
         }
     ]
+
+
+async def test_usage_cost_uses_prices_in_effect_when_served(admin, client, setup, upstream):
+    models = (await admin.get("/admin/models", headers=ADMIN)).json()
+    model_id = next(m["id"] for m in models if m["public_name"] == "llama-3")
+
+    async def call(usage: tuple[int, int]) -> None:
+        upstream.turns.append(text_turn("ok", usage=usage))
+        r = await client.post(
+            "/v1/responses", headers=setup["auth"], json={"model": "llama-3", "input": "hi"}
+        )
+        assert r.status_code == 200, r.text
+
+    await call((1_000, 1_000))  # no price yet: unpriced
+    r = await admin.patch(
+        f"/admin/models/{model_id}",
+        headers=ADMIN,
+        json={"input_price_per_mtok": 2.0, "output_price_per_mtok": 10.0},
+    )
+    assert r.status_code == 200, r.text
+    await call((500_000, 100_000))  # 1.0 + 1.0
+    r = await admin.patch(
+        f"/admin/models/{model_id}", headers=ADMIN, json={"input_price_per_mtok": 4.0}
+    )
+    await call((250_000, 0))  # 1.0; the earlier request keeps its price
+
+    rows = (await admin.get("/admin/usage", headers=ADMIN, params={"group_by": "model"})).json()[
+        "data"
+    ]
+    assert len(rows) == 1
+    assert rows[0]["cost"] == 3.0
+    assert rows[0]["unpriced_tokens"] == 2_000
 
 
 async def test_usage_estimated_when_upstream_omits_it(client, setup, upstream):

@@ -43,9 +43,12 @@ def test_invalid_config_exits_2(tmp_path):
 
 
 def test_db_upgrade_and_current(cfg):
+    from electric_castle_gw.db.migrate import head_revision
+
+    head = head_revision()
     assert "current: <none>" in run(cfg, "db", "current").output
-    assert "database at revision 0001" in run(cfg, "db", "upgrade").output
-    assert "current: 0001  head: 0001" in run(cfg, "db", "current").output
+    assert f"database at revision {head}" in run(cfg, "db", "upgrade").output
+    assert f"current: {head}  head: {head}" in run(cfg, "db", "current").output
 
 
 @respx.mock
